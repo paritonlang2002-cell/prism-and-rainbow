@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Prism and Rainbow</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #080808;
+            color: #ffffff;
+        }
+
+        .simulation-container {
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .simulation-card {
+            width: min(100%, 850px);
+            padding: 35px 25px;
+            text-align: center;
+            background: #151515;
+            border: 1px solid #303030;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            margin-bottom: 12px;
+            font-size: 28px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .description {
+            margin-bottom: 25px;
+            font-size: 14px;
+            color: #aaaaaa;
+        }
+
+        .canvas-container {
+            width: 100%;
+            overflow: hidden;
+            background: #080808;
+            border: 1px solid #303030;
+            border-radius: 12px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #cccccc;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #00d9ff;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 22px;
+            border: 1px solid #444444;
+            border-radius: 8px;
+            background: #222222;
+            color: #ffffff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #333333;
+            border-color: #00d9ff;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .color-label {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #aaaaaa;
+            letter-spacing: 1px;
+        }
+
+        .spectrum {
+            height: 8px;
+            margin-top: 12px;
+            border-radius: 10px;
+            background: linear-gradient(
+                to right,
+                violet,
+                indigo,
+                blue,
+                cyan,
+                lime,
+                yellow,
+                orange,
+                red
+            );
+        }
+
+        @media (max-width: 500px) {
+            .simulation-card {
+                padding: 25px 15px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+            .description {
+                font-size: 12px;
+            }
+
+            button {
+                padding: 11px 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="simulation-container">
+        <div class="simulation-card">
+
+            <h1>Prism and Rainbow</h1>
+
+            <p class="description">
+                Explore how white light separates into its component colors.
+            </p>
+
+            <div class="canvas-container">
+                <canvas id="simulationCanvas" width="800" height="460"></canvas>
+            </div>
+
+            <div class="controls">
+
+                <div class="control-group">
+                    <label for="rotation">
+                        <span>Prism Rotation</span>
+                        <span id="rotationValue">0°</span>
+                    </label>
+
+                    <input
+                        type="range"
+                        id="rotation"
+                        min="-60"
+                        max="60"
+                        value="0"
+                    >
+                </div>
+
+                <div class="control-group">
+                    <label for="lightIntensity">
+                        <span>Light Intensity</span>
+                        <span id="intensityValue">100%</span>
+                    </label>
+
+                    <input
+                        type="range"
+                        id="lightIntensity"
+                        min="20"
+                        max="150"
+                        value="100"
+                    >
+                </div>
+
+                <div class="button-group">
+                    <button id="rotateLeft">Rotate Left</button>
+                    <button id="rotateRight">Rotate Right</button>
+                    <button id="resetButton">Reset</button>
+                </div>
+
+            </div>
+
+            <p class="color-label">VISIBLE LIGHT SPECTRUM</p>
+
+            <div class="spectrum"></div>
+
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById("simulationCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const rotationSlider = document.getElementById("rotation");
+        const intensitySlider = document.getElementById("lightIntensity");
+
+        const rotationValue = document.getElementById("rotationValue");
+        const intensityValue = document.getElementById("intensityValue");
+
+        const rotateLeftButton = document.getElementById("rotateLeft");
+        const rotateRightButton = document.getElementById("rotateRight");
+        const resetButton = document.getElementById("resetButton");
+
+        let rotation = 0;
+        let intensity = 100;
+
+        const colors = [
+            { color: "#ff0000", deviation: 1.00 },
+            { color: "#ff8000", deviation: 0.85 },
+            { color: "#ffff00", deviation: 0.70 },
+            { color: "#00ff00", deviation: 0.55 },
+            { color: "#0080ff", deviation: 0.40 },
+            { color: "#4b0082", deviation: 0.25 },
+            { color: "#9400d3", deviation: 0.10 }
+        ];
+
+        function drawRay(x1, y1, x2, y2, color, width, alpha) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.globalAlpha = alpha;
+
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 12;
+
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 1;
+        }
+
+        function drawPrism(centerX, centerY, size, angle) {
+            ctx.save();
+
+            ctx.translate(centerX, centerY);
+            ctx.rotate(angle * Math.PI / 180);
+
+            const height = size * 0.95;
+            const width = size * 1.05;
+
+            ctx.beginPath();
+            ctx.moveTo(0, -height / 2);
+            ctx.lineTo(width / 2, height / 2);
+            ctx.lineTo(-width / 2, height / 2);
+            ctx.closePath();
+
+            const gradient = ctx.createLinearGradient(
+                -width / 2,
+                -height / 2,
+                width / 2,
+                height / 2
+            );
+
+            gradient.addColorStop(0, "rgba(180, 230, 255, 0.12)");
+            gradient.addColorStop(0.5, "rgba(100, 200, 255, 0.35)");
+            gradient.addColorStop(1, "rgba(180, 230, 255, 0.12)");
+
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            ctx.strokeStyle = "rgba(180, 230, 255, 0.9)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawLightSource() {
+            ctx.beginPath();
+            ctx.arc(65, 230, 7, 0, Math.PI * 2);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = "#ffffff";
+            ctx.shadowBlur = 18;
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = "#aaaaaa";
+            ctx.font = "13px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("White Light", 65, 260);
+        }
+
+        function drawScreen() {
+            ctx.fillStyle = "#080808";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const centerX = 350;
+            const centerY = 230;
+
+            const prismSize = 115;
+
+            const angle = rotation * Math.PI / 180;
+
+            const prismCenterX = centerX;
+            const prismCenterY = centerY;
+
+            drawLightSource();
+
+            const prismInputX = prismCenterX - 55;
+            const prismInputY = prismCenterY;
+
+            drawRay(
+                75,
+                230,
+                prismInputX,
+                prismInputY,
+                "#ffffff",
+                4,
+                intensity / 100
+            );
+
+            drawRay(
+                75,
+                230,
+                prismInputX,
+                prismInputY,
+                "#ffffff",
+                12,
+                intensity / 250
+            );
+
+            const outputX = prismCenterX + 60;
+            const outputY = prismCenterY + 8;
+
+            colors.forEach((item, index) => {
+                const spread = (index - 3) * 0.065;
+
+                const deviation = spread + angle * 0.45;
+
+                const endX = 760;
+                const endY = outputY + deviation * 420;
+
+                drawRay(
+                    outputX,
+                    outputY,
+                    endX,
+                    endY,
+                    item.color,
+                    3.5,
+                    intensity / 100
+                );
+
+                ctx.beginPath();
+                ctx.arc(endX, endY, 3, 0, Math.PI * 2);
+                ctx.fillStyle = item.color;
+                ctx.globalAlpha = intensity / 100;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+
+            drawPrism(
+                prismCenterX,
+                prismCenterY,
+                prismSize,
+                rotation
+            );
+
+            ctx.fillStyle = "#aaaaaa";
+            ctx.font = "13px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("Glass Prism", prismCenterX, 330);
+
+            ctx.fillStyle = "#aaaaaa";
+            ctx.fillText("Spectrum", 740, 415);
+        }
+
+        function updateSimulation() {
+            rotation = Number(rotationSlider.value);
+            intensity = Number(intensitySlider.value);
+
+            rotationValue.textContent = rotation + "°";
+            intensityValue.textContent = intensity + "%";
+
+            drawScreen();
+        }
+
+        rotationSlider.addEventListener("input", updateSimulation);
+
+        intensitySlider.addEventListener("input", updateSimulation);
+
+        rotateLeftButton.addEventListener("click", function () {
+            rotationSlider.value = Math.max(
+                Number(rotationSlider.min),
+                Number(rotationSlider.value) - 5
+            );
+
+            updateSimulation();
+        });
+
+        rotateRightButton.addEventListener("click", function () {
+            rotationSlider.value = Math.min(
+                Number(rotationSlider.max),
+                Number(rotationSlider.value) + 5
+            );
+
+            updateSimulation();
+        });
+
+        resetButton.addEventListener("click", function () {
+            rotationSlider.value = 0;
+            intensitySlider.value = 100;
+
+            updateSimulation();
+        });
+
+        updateSimulation();
+    </script>
+
+</body>
+
+</html>
